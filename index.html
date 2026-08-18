@@ -1,0 +1,987 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tower</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --room:#322B31; --room-deep:#241E24;
+    --wood:#C2A177; --wood-dark:#8A6A45; --wood-lip:#6E5638;
+    --paper:#EFEBE1; --ink:#1A1518; --amber:#F0A830; --muted:#9C8E97;
+    --shelf-h:250px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:radial-gradient(120% 80% at 50% -10%, #453A44 0%, var(--room) 45%, var(--room-deep) 100%) fixed;
+    color:var(--paper);font-family:"IBM Plex Sans",system-ui,sans-serif;
+    min-height:100vh;-webkit-font-smoothing:antialiased;
+  }
+  header{
+    position:sticky;top:0;z-index:40;background:linear-gradient(#2A242A,#1E191E);
+    border-bottom:1px solid #100D10;box-shadow:0 1px 0 #4A414A inset, 0 6px 20px rgba(0,0,0,.45);
+    padding:14px 18px 12px;
+  }
+  .bar{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+  h1{font-family:"Barlow Condensed",sans-serif;font-weight:700;font-size:30px;
+     letter-spacing:.22em;text-transform:uppercase;margin:0}
+  .readout{
+    font-family:"IBM Plex Mono",monospace;font-size:12px;color:var(--amber);letter-spacing:.06em;
+    background:#161216;border:1px solid #0C0A0C;padding:4px 9px;border-radius:2px;
+    box-shadow:0 0 14px rgba(240,168,48,.14) inset;
+  }
+  .spacer{flex:1}
+  .who{font-family:"IBM Plex Mono",monospace;font-size:11px;color:var(--muted)}
+  .controls{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px}
+  .seg{display:flex;background:#161216;border:1px solid #0C0A0C;border-radius:3px;overflow:hidden}
+  .seg button{
+    appearance:none;border:0;background:transparent;color:var(--muted);font-size:12px;font-weight:500;
+    letter-spacing:.09em;text-transform:uppercase;padding:8px 13px;cursor:pointer;
+    transition:color .15s,background .15s;font-family:"IBM Plex Sans",sans-serif;
+  }
+  .seg button + button{border-left:1px solid #0C0A0C}
+  .seg button:hover{color:var(--paper)}
+  .seg button[aria-pressed="true"]{background:#3A2F1C;color:var(--amber)}
+  .seg button:focus-visible{outline:2px solid var(--amber);outline-offset:-2px}
+  .field input{
+    background:#161216;border:1px solid #0C0A0C;border-radius:3px;color:var(--paper);
+    font-family:"IBM Plex Sans",sans-serif;font-size:13px;padding:8px 11px;width:190px;
+  }
+  .field input::placeholder{color:#6E6069}
+  .field input:focus{outline:2px solid var(--amber);outline-offset:-1px}
+  .ghost-btn{
+    appearance:none;background:transparent;color:var(--muted);border:1px solid #4A414A;border-radius:3px;
+    font-size:12px;letter-spacing:.08em;text-transform:uppercase;font-weight:500;padding:8px 13px;
+    cursor:pointer;transition:.15s;font-family:"IBM Plex Sans",sans-serif;
+  }
+  .ghost-btn:hover{color:var(--paper);border-color:var(--paper)}
+  .ghost-btn:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+  .hint{font-size:12px;color:var(--muted);margin-top:10px;font-family:"IBM Plex Mono",monospace}
+  main{padding:26px 18px 120px;max-width:1500px;margin:0 auto}
+
+  .gate{max-width:600px;margin:4vh auto 0}
+  .gate h2{font-family:"Barlow Condensed",sans-serif;font-size:42px;letter-spacing:.16em;
+           text-transform:uppercase;margin:0 0 10px;line-height:1}
+  .gate p{color:#C3B7BF;font-size:15px;line-height:1.65;margin:0 0 16px;max-width:52ch}
+  .gate .big{
+    appearance:none;cursor:pointer;border:0;border-radius:3px;background:var(--amber);color:#221A0C;
+    font-weight:600;font-size:14px;letter-spacing:.1em;text-transform:uppercase;padding:14px 26px;
+    font-family:"IBM Plex Sans",sans-serif;
+  }
+  .gate .big:hover{filter:brightness(1.08)}
+  .setup-input{
+    background:#161216;border:1px solid #0C0A0C;border-radius:3px;color:var(--paper);
+    font-family:"IBM Plex Mono",monospace;font-size:13px;padding:11px 13px;width:100%;max-width:420px;
+  }
+  .setup-input:focus{outline:2px solid var(--amber);outline-offset:-1px}
+  .gate .note{font-family:"IBM Plex Mono",monospace;font-size:11.5px;color:#7E7078;margin-top:22px;line-height:1.7}
+  .banner{
+    background:#4A2420;border:1px solid #6E3630;color:#F3D9D4;padding:12px 15px;border-radius:3px;
+    font-size:13.5px;line-height:1.6;margin-bottom:18px;
+  }
+  .banner code{font-family:"IBM Plex Mono",monospace;font-size:12px;background:rgba(0,0,0,.3);padding:1px 5px;border-radius:2px}
+
+  .loading{font-family:"IBM Plex Mono",monospace;font-size:13px;color:var(--muted);padding:60px 0;text-align:center}
+  .loading .sub{font-size:11.5px;color:#6E6069;margin-top:8px}
+  .loadbar{height:2px;background:#4A414A;max-width:340px;margin:16px auto 0;border-radius:2px;overflow:hidden}
+  .loadbar i{display:block;height:100%;background:var(--amber);transition:width .3s}
+
+  .shelf{margin-bottom:30px}
+  .shelf-label{
+    font-family:"Barlow Condensed",sans-serif;font-weight:600;font-size:15px;letter-spacing:.2em;
+    text-transform:uppercase;color:var(--muted);margin:0 0 8px 2px;display:flex;align-items:center;gap:10px;
+  }
+  .shelf-label span{font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:0;color:#6E6069}
+  .shelf-label::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,#4A414A,transparent)}
+  .run{display:flex;align-items:flex-end;gap:3px;flex-wrap:wrap;min-height:var(--shelf-h);padding:0 6px}
+  .board{
+    height:13px;border-radius:1px;
+    background:linear-gradient(var(--wood) 0%, var(--wood) 42%, var(--wood-dark) 43%, var(--wood-lip) 100%);
+    box-shadow:0 7px 16px rgba(0,0,0,.5), 0 1px 0 rgba(255,255,255,.14) inset;
+  }
+
+  .spine{
+    position:relative;appearance:none;padding:0;margin:0;height:var(--shelf-h);border:0;
+    border-radius:1px 1px 0 0;cursor:pointer;display:flex;flex-direction:column;align-items:center;
+    font-family:"Barlow Condensed",sans-serif;flex:0 0 auto;transform-origin:bottom center;
+    transition:transform .22s cubic-bezier(.2,.8,.3,1), filter .22s, box-shadow .22s;
+    box-shadow:1px 0 0 rgba(0,0,0,.35), inset 2px 0 0 rgba(255,255,255,.30), inset -2px 0 0 rgba(0,0,0,.24);
+    background:#4A414A;
+  }
+  .spine::after{
+    content:"";position:absolute;inset:0;pointer-events:none;border-radius:1px 1px 0 0;
+    background:linear-gradient(100deg, rgba(255,255,255,.34) 0%, rgba(255,255,255,.06) 22%,
+      rgba(0,0,0,.10) 60%, rgba(0,0,0,.26) 100%);
+  }
+  .spine:hover{transform:translateY(-9px)}
+  .spine:focus-visible{outline:2px solid var(--amber);outline-offset:3px}
+  .spine[aria-pressed="true"]{
+    transform:translateY(-30px) rotate(-1.1deg);z-index:5;
+    box-shadow:0 16px 26px rgba(0,0,0,.55), inset 2px 0 0 rgba(255,255,255,.4), inset -2px 0 0 rgba(0,0,0,.24);
+  }
+  .dim{filter:saturate(.15) brightness(.5)}
+  .dragging{opacity:.25}
+  .cap{width:100%;height:26px;flex:0 0 auto;border-bottom:1px solid rgba(0,0,0,.28)}
+  .spine-title{
+    writing-mode:vertical-rl;text-orientation:mixed;flex:1;display:flex;align-items:flex-start;
+    justify-content:center;padding:9px 0;font-weight:600;font-size:14px;letter-spacing:.04em;
+    overflow:hidden;text-shadow:0 1px 0 rgba(255,255,255,.16);line-height:1.15;
+  }
+  .spine-title b{font-weight:600}
+  .spine-title i{font-style:normal;opacity:.72;font-size:12.5px}
+  .spine-count{font-family:"IBM Plex Mono",monospace;font-size:9px;padding:0 0 8px;opacity:.62}
+
+  .flat .run{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));
+             gap:3px 22px;align-items:start;padding:0 0 10px;min-height:0}
+  .flat .spine{
+    flex-direction:row;align-items:center;transform-origin:left center;border-radius:0 2px 2px 0;
+    box-shadow:0 1px 0 rgba(0,0,0,.35), inset 0 2px 0 rgba(255,255,255,.30), inset 0 -2px 0 rgba(0,0,0,.24);
+  }
+  .flat .spine::after{
+    border-radius:0 2px 2px 0;
+    background:linear-gradient(186deg, rgba(255,255,255,.32) 0%, rgba(255,255,255,.05) 26%,
+      rgba(0,0,0,.09) 64%, rgba(0,0,0,.24) 100%);
+  }
+  .flat .cap{width:22px;height:100%;flex:0 0 22px;border-bottom:0;border-right:1px solid rgba(0,0,0,.28)}
+  .flat .spine-title{
+    writing-mode:horizontal-tb;justify-content:flex-start;align-items:center;padding:0 12px;
+    font-size:16px;white-space:nowrap;
+  }
+  .flat .spine-title i{margin-left:8px}
+  .flat .spine-count{padding:0 12px 0 0;font-size:10px}
+  .flat .spine:hover{transform:translateX(11px)}
+  .flat .spine[aria-pressed="true"]{
+    transform:translateX(32px) rotate(.4deg);
+    box-shadow:0 12px 24px rgba(0,0,0,.5), inset 0 2px 0 rgba(255,255,255,.42), inset 0 -2px 0 rgba(0,0,0,.24);
+  }
+  .empty{color:var(--muted);font-size:14px;padding:50px 4px;border:1px dashed #4A414A;border-radius:4px;text-align:center}
+
+  .sheet{
+    position:fixed;right:20px;bottom:20px;width:360px;z-index:60;max-height:80vh;overflow:auto;
+    background:var(--paper);color:var(--ink);border-radius:3px;box-shadow:0 24px 60px rgba(0,0,0,.6);
+    animation:rise .26s cubic-bezier(.2,.9,.3,1);
+  }
+  @keyframes rise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+  .sheet-top{height:8px}
+  .sheet-cover{display:block;width:100%;aspect-ratio:1;object-fit:cover}
+  .sheet-body{padding:16px 18px 18px}
+  .sheet h2{font-family:"Barlow Condensed",sans-serif;font-weight:700;font-size:25px;line-height:1.05;margin:0 0 3px}
+  .sheet .artist{font-size:14px;color:#4A4046;margin-bottom:6px}
+  .sheet .meta{font-family:"IBM Plex Mono",monospace;font-size:11px;color:#6B5F66;margin-bottom:14px}
+  .tracks{list-style:none;margin:0 0 14px;padding:0;border-top:1px solid #D8D2C6}
+  .tracks li{display:flex;gap:10px;padding:7px 0;border-bottom:1px solid #E3DED3;font-size:13px;align-items:baseline}
+  .tracks .n{font-family:"IBM Plex Mono",monospace;font-size:10px;color:#9A8E85;flex:0 0 18px}
+  .tracks .t{flex:1;min-width:0}
+  .from{font-size:11.5px;color:#6B5F66;line-height:1.6;margin-bottom:14px}
+  .from b{font-weight:600;color:#4A4046}
+  .sheet-actions{display:flex;gap:8px}
+  .sheet-actions a,.sheet-actions button{
+    appearance:none;text-decoration:none;cursor:pointer;font-family:"IBM Plex Sans",sans-serif;
+    font-size:12px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;padding:9px 14px;
+    border-radius:2px;border:1px solid var(--ink);
+  }
+  .sheet-actions a{background:var(--ink);color:var(--paper)}
+  .sheet-actions button{background:transparent;color:var(--ink)}
+  .drag-ghost{position:fixed;z-index:90;pointer-events:none;box-shadow:0 18px 34px rgba(0,0,0,.6);
+              transform:rotate(-3deg);opacity:.94}
+
+  @media (max-width:640px){
+    :root{--shelf-h:200px}
+    main{padding:20px 12px 110px}
+    h1{font-size:24px}
+    .field input{width:130px}
+    .sheet{right:10px;left:10px;bottom:10px;width:auto}
+    .gate h2{font-size:32px}
+  }
+  @media (prefers-reduced-motion:reduce){*{animation-duration:.01ms !important;transition-duration:.01ms !important}}
+</style>
+</head>
+<body>
+
+<header id="chrome" hidden>
+  <div class="bar">
+    <h1>Tower</h1>
+    <div class="readout" style="color:#9C8E97">v4 · albums</div>
+    <div class="readout" id="readout">—</div>
+    <div class="spacer"></div>
+    <div class="who" id="who"></div>
+  </div>
+  <div class="controls">
+    <div class="seg" role="group" aria-label="Arrange by">
+      <button data-arrange="depth">Depth</button>
+      <button data-arrange="artist">Artist</button>
+      <button data-arrange="era">Released</button>
+      <button data-arrange="shade">Shade</button>
+      <button data-arrange="custom">Custom</button>
+    </div>
+    <div class="seg" role="group" aria-label="Minimum songs saved">
+      <button data-min="1">All</button>
+      <button data-min="2">2+</button>
+      <button data-min="4">4+</button>
+    </div>
+    <div class="seg" role="group" aria-label="Orientation">
+      <button data-orient="standing">Standing</button>
+      <button data-orient="flat">Flat</button>
+    </div>
+    <div class="field"><input id="search" type="search" placeholder="Search shelf" aria-label="Search shelf"></div>
+    <button class="ghost-btn" id="rescanBtn">Rescan</button>
+    <button class="ghost-btn" id="outBtn">Sign out</button>
+  </div>
+  <div class="hint" id="hint"></div>
+</header>
+
+<main id="app"></main>
+
+<script>
+function showFatal(msg){
+  document.documentElement.innerHTML =
+    '<body style="background:#241E24;color:#EFEBE1;font:14px/1.7 ui-monospace,Menlo,monospace;padding:28px">' +
+    '<div style="font-size:22px;margin-bottom:14px">Tower hit an error</div>' +
+    '<div style="background:#4A2420;border:1px solid #6E3630;padding:14px;border-radius:3px;white-space:pre-wrap">' +
+    String(msg).replace(/[<>&]/g,c=>({"<":"&lt;",">":"&gt;","&":"&amp;"}[c])) +
+    '</div><div style="margin-top:16px;color:#9C8E97">Send this text to Claude.</div></body>';
+}
+window.addEventListener("error", e=>showFatal((e.message||"Error")+"\nline "+e.lineno));
+window.addEventListener("unhandledrejection", e=>showFatal(String(e.reason)));
+</script>
+
+<script>
+/* ================= config =================
+   No client ID is baked in. Each person supplies their own on first run,
+   and the redirect URI is whatever address this page is served from — so the
+   same file works on localhost, GitHub Pages, Netlify, anywhere.            */
+const REDIRECT_URI = (location.origin + location.pathname).replace(/index\.html$/, "");
+const SCOPES = "playlist-read-private playlist-read-collaborative user-library-read";
+const API = "https://api.spotify.com/v1";
+let CLIENT_ID = localStorage.getItem("tower.clientId") || "";
+
+/* ================= state ================= */
+let albums = [];           // the shelf
+let me = null;
+let arrangeBy = "depth";
+let minSongs = 1;
+let orientation = "standing";
+let query = "";
+let selectedKey = null;
+let customOrder = load("tower.a.order", []);
+let colorCache = load("tower.a.colors", {});
+
+const app = document.getElementById("app");
+const chromeBar = document.getElementById("chrome");
+const readout = document.getElementById("readout");
+const hint = document.getElementById("hint");
+const who = document.getElementById("who");
+
+function load(k,d){ try{ return JSON.parse(localStorage.getItem(k)) ?? d; }catch{ return d; } }
+function save(k,v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch{} }
+function esc(s){return String(s??"").replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]))}
+
+/* ================= auth (PKCE) ================= */
+function randomString(n){
+  const a=new Uint8Array(n); crypto.getRandomValues(a);
+  return [...a].map(x=>"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789"[x%62]).join("");
+}
+function b64url(buf){
+  return btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+}
+async function login(){
+  const v = randomString(64);
+  sessionStorage.setItem("tower.verifier", v);
+  const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(v));
+  location.href = "https://accounts.spotify.com/authorize?" + new URLSearchParams({
+    client_id:CLIENT_ID, response_type:"code", redirect_uri:REDIRECT_URI, scope:SCOPES,
+    code_challenge_method:"S256", code_challenge:b64url(d)
+  });
+}
+async function exchange(code){
+  const v = sessionStorage.getItem("tower.verifier");
+  if(!v) throw new Error("This login started somewhere other than http://127.0.0.1:8080/. Open that address and log in from there.");
+  const res = await fetch("https://accounts.spotify.com/api/token",{
+    method:"POST", headers:{"Content-Type":"application/x-www-form-urlencoded"},
+    body:new URLSearchParams({client_id:CLIENT_ID,grant_type:"authorization_code",code,redirect_uri:REDIRECT_URI,code_verifier:v})
+  });
+  if(!res.ok) throw new Error("Token exchange failed: " + (await res.text()));
+  storeTokens(await res.json());
+}
+async function refreshToken(){
+  const rt = localStorage.getItem("tower.refresh");
+  if(!rt) return false;
+  const res = await fetch("https://accounts.spotify.com/api/token",{
+    method:"POST", headers:{"Content-Type":"application/x-www-form-urlencoded"},
+    body:new URLSearchParams({client_id:CLIENT_ID,grant_type:"refresh_token",refresh_token:rt})
+  });
+  if(!res.ok){ return false; }
+  storeTokens(await res.json());
+  return true;
+}
+function storeTokens(t){
+  localStorage.setItem("tower.token", t.access_token);
+  localStorage.setItem("tower.expires", String(Date.now()+(t.expires_in-60)*1000));
+  if(t.refresh_token) localStorage.setItem("tower.refresh", t.refresh_token);
+}
+function signOut(){
+  ["token","expires","refresh"].forEach(k=>localStorage.removeItem("tower."+k));
+  location.href = REDIRECT_URI;
+}
+let reqCount = 0;
+function noteSub(text){
+  const el = document.querySelector(".loading .sub");
+  if(el) el.textContent = text;
+}
+
+async function api(path, attempt=0){
+  if(Date.now() > Number(localStorage.getItem("tower.expires")||0)) await refreshToken();
+  const url = path.startsWith("http") ? path : API + path;
+  const go = ()=>fetch(url,{headers:{Authorization:"Bearer "+localStorage.getItem("tower.token")}});
+  reqCount++;
+  let res = await go();
+  if(res.status===401 && await refreshToken()) res = await go();
+
+  if(res.status===429){
+    const secs = Number(res.headers.get("Retry-After")) || 3;
+    if(attempt >= 4 || secs > 90){
+      throw new Error(
+        "RATE_LIMIT: Spotify is asking for a " + secs + " second pause. " +
+        "Development Mode apps get a small request budget and a full rescan uses a lot of it. " +
+        "Wait a few minutes and press Rescan again — your existing shelf is untouched."
+      );
+    }
+    for(let left = secs; left > 0; left--){
+      noteSub(`Spotify asked us to slow down. Waiting ${left}s…`);
+      await new Promise(r=>setTimeout(r,1000));
+    }
+    return api(path, attempt+1);
+  }
+  if(!res.ok) throw new Error(res.status+" on "+url.replace(API,"")+" — "+(await res.text()).slice(0,200));
+  return res.json();
+}
+async function pool(items, width, fn, onDone){
+  let i = 0, done = 0;
+  await Promise.all(Array.from({length:Math.min(width,items.length)}, async ()=>{
+    while(i < items.length){
+      const mine = items[i++];
+      try{ await fn(mine); }catch(e){ console.warn("skipped", e.message); }
+      done++; onDone?.(done, items.length);
+    }
+  }));
+}
+
+/* ================= scanning ================= */
+const shelf = new Map();   // albumId -> record
+
+function noteTrack(t, source){
+  if(!t || t.is_local) return;
+  const al = t.album;
+  if(!al || !al.id) return;
+  let rec = shelf.get(al.id);
+  if(!rec){
+    rec = {
+      key: al.id,
+      name: al.name || "Untitled",
+      artist: (al.artists?.[0]?.name) || (t.artists?.[0]?.name) || "Unknown",
+      year: parseInt((al.release_date||"").slice(0,4)) || null,
+      type: al.album_type || "album",
+      total: al.total_tracks || 0,
+      image: al.images?.[al.images.length-1]?.url || al.images?.[0]?.url || "",
+      url: al.external_urls?.spotify || "",
+      songs: new Map(),      // trackName -> true
+      sources: new Set()
+    };
+    shelf.set(al.id, rec);
+  }
+  rec.songs.set(t.name || t.id, true);
+  if(source) rec.sources.add(source);
+}
+
+async function pageAll(firstUrl, onPage){
+  let url = firstUrl, guard = 0;
+  while(url && guard++ < 200){
+    const page = await api(url);
+    onPage(page);
+    url = page.next;
+  }
+}
+
+async function scanLibrary(){
+  shelf.clear();
+  let step = "";
+  const draw = (frac, sub)=>renderLoading(step, frac, sub);
+
+  step = "Reading your playlists";
+  draw(0.02);
+  const lists = [];
+  await pageAll("/me/playlists?limit=50", p=>{
+    (p.items||[]).filter(Boolean).forEach(x=>lists.push({id:x.id, name:x.name||"Untitled"}));
+    draw(0.05, lists.length + " playlists found");
+  });
+
+  step = "Opening every playlist";
+  let songCount = 0;
+  await pool(lists, 2, async list=>{
+    await pageAll(`/playlists/${list.id}/items?limit=50`, page=>{
+      (page.items||[]).forEach(row=>{
+        const t = row.item || row.track;
+        noteTrack(t, list.name);
+        if(t && !t.is_local) songCount++;
+      });
+    });
+  }, (done,total)=>{
+    draw(0.05 + (done/total)*0.65,
+      `${done} of ${total} playlists · ${shelf.size} albums · ${reqCount} requests`);
+  });
+
+  step = "Reading your liked songs";
+  await pageAll("/me/tracks?limit=50", page=>{
+    (page.items||[]).forEach(row=>{ noteTrack(row.track || row.item, "Liked Songs"); songCount++; });
+    draw(0.78, shelf.size + " albums so far");
+  });
+
+  step = "Reading albums you saved whole";
+  await pageAll("/me/albums?limit=50", page=>{
+    (page.items||[]).forEach(row=>{
+      const al = row.album; if(!al?.id) return;
+      const tracks = al.tracks?.items || al.items?.items || [];
+      if(tracks.length){
+        tracks.forEach(t=>noteTrack({...t, album:al}, "Saved album"));
+      }else{
+        noteTrack({name:al.name, album:al}, "Saved album");
+      }
+    });
+    draw(0.9, shelf.size + " albums so far");
+  });
+
+  albums = [...shelf.values()].map(r=>({
+    key:r.key, name:r.name, artist:r.artist, year:r.year, type:r.type, total:r.total,
+    image:r.image, url:r.url,
+    songs:[...r.songs.keys()],
+    depth:r.songs.size,
+    sources:[...r.sources]
+  }));
+
+  save("tower.a.shelf", albums);
+  save("tower.a.scanned", Date.now());
+
+  const keys = albums.map(a=>a.key);
+  customOrder = customOrder.filter(k=>keys.includes(k)).concat(keys.filter(k=>!customOrder.includes(k)));
+  save("tower.a.order", customOrder);
+
+  chromeBar.hidden = false;
+  render();
+}
+
+/* ================= colour ================= */
+function placeholder(key){
+  let h = 0; for(let i=0;i<key.length;i++) h = (h*31 + key.charCodeAt(i)) >>> 0;
+  const HUES=[8,26,42,86,150,192,214,262,318];
+  const hue = HUES[h % HUES.length];
+  return `hsl(${hue} 26% ${32 + (h>>3)%16}%)`;
+}
+function colorOf(a){ return colorCache[a.key] || placeholder(a.key); }
+
+function readCover(url){
+  return new Promise(resolve=>{
+    if(!url) return resolve(null);
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.onerror = ()=>resolve(null);
+    img.onload = ()=>{
+      try{
+        const N=20, cv=document.createElement("canvas");
+        cv.width=cv.height=N;
+        const ctx=cv.getContext("2d",{willReadFrequently:true});
+        ctx.drawImage(img,0,0,N,N);
+        const d=ctx.getImageData(0,0,N,N).data, buckets=new Map();
+        for(let i=0;i<d.length;i+=4){
+          const r=d[i],g=d[i+1],b=d[i+2];
+          const mx=Math.max(r,g,b),mn=Math.min(r,g,b);
+          const sat=mx===0?0:(mx-mn)/mx, lum=(r+g+b)/3;
+          if(lum<26||lum>238) continue;
+          const k=(r>>4)+","+(g>>4)+","+(b>>4), w=1+sat*3;
+          const p=buckets.get(k)||{n:0,r:0,g:0,b:0};
+          p.n+=w; p.r+=r*w; p.g+=g*w; p.b+=b*w; buckets.set(k,p);
+        }
+        let best=null;
+        for(const v of buckets.values()) if(!best||v.n>best.n) best=v;
+        if(!best) return resolve(null);
+        let r=best.r/best.n, g=best.g/best.n, b=best.b/best.n;
+        const lum=(r+g+b)/3;
+        if(lum>200){r*=.82;g*=.82;b*=.82}
+        if(lum<48){const k=48/Math.max(lum,1); r*=k;g*=k;b*=k}
+        resolve("#"+[r,g,b].map(x=>Math.min(255,Math.round(x)).toString(16).padStart(2,"0")).join(""));
+      }catch{ resolve(null); }
+    };
+    img.src = url;
+  });
+}
+
+let observer = null;
+function watchColor(el, a){
+  if(colorCache[a.key] || !a.image) return;
+  observer ||= new IntersectionObserver(async entries=>{
+    for(const e of entries){
+      if(!e.isIntersecting) continue;
+      observer.unobserve(e.target);
+      const key = e.target.dataset.key;
+      const rec = albums.find(x=>x.key===key);
+      if(!rec || colorCache[key]) continue;
+      const c = await readCover(rec.image);
+      if(c){
+        colorCache[key] = c;
+        saveColorsSoon();
+        document.querySelectorAll(`.spine[data-key="${key}"]`).forEach(s=>{
+          s.style.background = c;
+          s.style.color = inkOn(c);
+        });
+      }
+    }
+  },{rootMargin:"300px"});
+  observer.observe(el);
+}
+let colorTimer = null;
+function saveColorsSoon(){
+  clearTimeout(colorTimer);
+  colorTimer = setTimeout(()=>save("tower.a.colors", colorCache), 800);
+}
+async function readAllCovers(){
+  const todo = albums.filter(a=>a.image && !colorCache[a.key]);
+  if(!todo.length) return;
+  let n = 0;
+  renderLoading("Reading every cover", 0, "one time only, then it's remembered");
+  await pool(todo, 8, async a=>{
+    const c = await readCover(a.image);
+    if(c) colorCache[a.key] = c;
+  }, done=>{
+    n = done;
+    if(n % 10 === 0) renderLoading("Reading every cover", n/todo.length, `${n} of ${todo.length}`);
+  });
+  save("tower.a.colors", colorCache);
+}
+
+function inkOn(hex){
+  if(hex.startsWith("hsl")) return "#F3F0EA";
+  const c=hex.replace("#","");
+  const r=parseInt(c.slice(0,2),16),g=parseInt(c.slice(2,4),16),b=parseInt(c.slice(4,6),16);
+  return (0.299*r+0.587*g+0.114*b)>150 ? "#1A1518" : "#F3F0EA";
+}
+function hueOf(hex){
+  if(hex.startsWith("hsl")) return parseFloat(hex.slice(4));
+  const c=hex.replace("#","");
+  const r=parseInt(c.slice(0,2),16)/255,g=parseInt(c.slice(2,4),16)/255,b=parseInt(c.slice(4,6),16)/255;
+  const mx=Math.max(r,g,b),mn=Math.min(r,g,b),d=mx-mn;
+  if(d<.08) return -1;
+  let h; if(mx===r) h=((g-b)/d+6)%6; else if(mx===g) h=(b-r)/d+2; else h=(r-g)/d+4;
+  return h*60;
+}
+function shadeFamily(hex){
+  const h=hueOf(hex);
+  if(h<0) return "Greys";
+  if(h<18||h>=330) return "Reds";
+  if(h<48) return "Oranges";
+  if(h<70) return "Golds";
+  if(h<160) return "Greens";
+  if(h<200) return "Teals";
+  if(h<260) return "Blues";
+  return "Purples & pinks";
+}
+const SHADE_ORDER=["Reds","Oranges","Golds","Greens","Teals","Blues","Purples & pinks","Greys"];
+
+/* ================= shelves ================= */
+function depthBand(n){
+  if(n >= 10) return "You basically own this record";
+  if(n >= 5)  return "Five to nine songs";
+  if(n >= 3)  return "Three or four songs";
+  if(n === 2) return "Two songs";
+  return "One song";
+}
+const DEPTH_ORDER=["You basically own this record","Five to nine songs","Three or four songs","Two songs","One song"];
+
+function eraBand(y){
+  if(!y) return "Undated";
+  if(y >= 2020) return "2020s";
+  if(y >= 2010) return "2010s";
+  if(y >= 2000) return "2000s";
+  if(y >= 1990) return "1990s";
+  if(y >= 1980) return "1980s";
+  if(y >= 1970) return "1970s";
+  return "Before 1970";
+}
+const ERA_ORDER=["2020s","2010s","2000s","1990s","1980s","1970s","Before 1970","Undated"];
+
+function visible(){ return albums.filter(a=>a.depth >= minSongs); }
+function matches(a){
+  if(!query) return true;
+  const q=query.toLowerCase();
+  return a.name.toLowerCase().includes(q) || a.artist.toLowerCase().includes(q)
+      || a.songs.some(s=>s.toLowerCase().includes(q));
+}
+
+function shelves(){
+  const list = visible();
+  if(arrangeBy==="custom"){
+    const by=Object.fromEntries(list.map(a=>[a.key,a]));
+    return [{label:"Your order", items:customOrder.map(k=>by[k]).filter(Boolean)}];
+  }
+  const key={
+    depth:  a=>depthBand(a.depth),
+    era:    a=>eraBand(a.year),
+    shade:  a=>shadeFamily(colorOf(a)),
+    artist: a=>{
+      const c=a.artist.replace(/^(the|a|an)\s+/i,"").charAt(0).toUpperCase();
+      return /[A-Z]/.test(c) ? c : "#";
+    }
+  }[arrangeBy];
+
+  const map=new Map();
+  list.forEach(a=>{
+    const k=key(a);
+    if(!map.has(k)) map.set(k,[]);
+    map.get(k).push(a);
+  });
+  let groups=[...map.entries()].map(([label,items])=>({label,items}));
+
+  const order={depth:DEPTH_ORDER, era:ERA_ORDER, shade:SHADE_ORDER}[arrangeBy];
+  if(order) groups.sort((a,b)=>order.indexOf(a.label)-order.indexOf(b.label));
+  else groups.sort((a,b)=>a.label.localeCompare(b.label));
+
+  groups.forEach(g=>{
+    if(arrangeBy==="shade") g.items.sort((a,b)=>hueOf(colorOf(a))-hueOf(colorOf(b)));
+    else if(arrangeBy==="artist") g.items.sort((a,b)=>
+      a.artist.localeCompare(b.artist) || (a.year||0)-(b.year||0));
+    else g.items.sort((a,b)=>b.depth-a.depth || a.artist.localeCompare(b.artist));
+  });
+  return groups;
+}
+
+/* ================= render ================= */
+function renderLoading(msg, frac, sub){
+  app.innerHTML = `<div class="loading">${esc(msg)}…
+    <div class="loadbar"><i style="width:${Math.round((frac||0)*100)}%"></i></div>
+    ${sub ? `<div class="sub">${esc(sub)}</div>` : ""}</div>`;
+}
+
+function renderSetup(err){
+  chromeBar.hidden = true;
+  const isFile = location.protocol === "file:";
+  app.innerHTML = `
+    <div class="gate">
+      <h2>Tower</h2>
+      <p>Every album you've kept a song from, standing on a shelf. The more of a record you saved, the thicker its case.</p>
+      ${isFile ? `<div class="banner">This page is open straight off your disk
+        (<code>file://</code>), and Spotify can't return to that. Serve the folder over HTTP
+        or put it on GitHub Pages first.</div>` : ""}
+      ${err ? `<div class="banner">${esc(err)}</div>` : ""}
+
+      <p>Spotify only allows individuals to build apps for their own account, so this needs
+      <b>your</b> client ID rather than someone else's. It takes about two minutes.</p>
+
+      <ol style="color:#C3B7BF;font-size:14px;line-height:1.75;padding-left:20px;max-width:52ch">
+        <li>Open <a href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener"
+            style="color:var(--amber)">developer.spotify.com/dashboard</a> and log in with your
+            normal Spotify account.</li>
+        <li>Click <b>Create app</b>. Name and description can be anything.</li>
+        <li>For <b>Redirect URI</b>, paste exactly this and click Add:
+          <div style="margin:8px 0;padding:10px 12px;background:#161216;border:1px solid #0C0A0C;
+                      border-radius:3px;font-family:'IBM Plex Mono',monospace;font-size:12.5px;
+                      color:var(--amber);word-break:break-all">${esc(REDIRECT_URI)}</div>
+        </li>
+        <li>Tick <b>Web API</b>, accept the terms, and save.</li>
+        <li>Open the app's <b>Settings → User Management</b> and add your own name and the
+            email on your Spotify account. Without this you'll get a 403.</li>
+        <li>Copy the <b>Client ID</b> from the app's page. Leave the client secret alone —
+            this never needs it.</li>
+      </ol>
+
+      <div style="margin:18px 0 4px">
+        <input id="cid" class="setup-input" placeholder="Paste your Client ID"
+               spellcheck="false" autocomplete="off">
+      </div>
+      <button class="big" id="saveCid" style="margin-top:12px">Save and log in</button>
+
+      <div class="note">
+        Your client ID stays in this browser. Nothing is sent anywhere except Spotify.<br>
+        Note: Spotify requires the app owner to have Premium, and allows 5 users per app.
+      </div>
+    </div>`;
+
+  const input = document.getElementById("cid");
+  const submit = ()=>{
+    const v = input.value.trim();
+    if(!/^[0-9a-f]{32}$/i.test(v)){
+      return renderSetup("That doesn't look like a client ID. It's 32 characters, letters and numbers only.");
+    }
+    localStorage.setItem("tower.clientId", v);
+    CLIENT_ID = v;
+    login();
+  };
+  document.getElementById("saveCid").addEventListener("click", submit);
+  input.addEventListener("keydown", e=>{ if(e.key==="Enter") submit(); });
+  input.focus();
+}
+
+function renderGate(err){
+  chromeBar.hidden = true;
+  const bad = location.protocol === "file:";
+  app.innerHTML = `
+    <div class="gate">
+      <h2>Tower</h2>
+      <p>Every album you've kept a song from, standing on a shelf. The more of a record you saved, the thicker its case.</p>
+      ${bad ? `<div class="banner">This page is open straight off your disk
+        (<code>file://</code>). Spotify can't return to that. Serve the folder over HTTP first.</div>` : ""}
+      ${err ? `<div class="banner">${esc(err)}</div>` : ""}
+      <button class="big" id="inBtn"${bad?" disabled style='opacity:.45;cursor:not-allowed'":""}>Log in with Spotify</button>
+      <div class="note">
+        Reads your playlists, liked songs, and saved albums.<br>
+        Runs entirely in this browser. Nothing is sent anywhere except Spotify.<br>
+        <a href="#" id="resetCid" style="color:#7E7078">Use a different client ID</a>
+      </div>
+    </div>`;
+  if(!bad) document.getElementById("inBtn").addEventListener("click", login);
+  document.getElementById("resetCid").addEventListener("click", e=>{
+    e.preventDefault();
+    localStorage.removeItem("tower.clientId");
+    CLIENT_ID = "";
+    renderSetup();
+  });
+}
+
+function render(){
+  const list = visible();
+  const songs = list.reduce((n,a)=>n+a.depth,0);
+  readout.textContent = `${list.length.toLocaleString()} albums · ${songs.toLocaleString()} saved songs`;
+
+  document.querySelectorAll("[data-arrange]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.arrange===arrangeBy)));
+  document.querySelectorAll("[data-orient]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.orient===orientation)));
+  document.querySelectorAll("[data-min]").forEach(b=>b.setAttribute("aria-pressed",String(Number(b.dataset.min)===minSongs)));
+  app.classList.toggle("flat", orientation==="flat");
+
+  hint.textContent = arrangeBy==="custom"
+    ? "Drag a case to move it. Your order is saved in this browser."
+    : arrangeBy==="depth"
+      ? "Thickness is how many of its songs you kept."
+      : "Click a case to pull it out.";
+
+  const groups = shelves();
+  app.innerHTML = "";
+  if(!groups.some(g=>g.items.some(matches))){
+    app.innerHTML = `<div class="empty">Nothing on the shelves matches that.</div>`;
+    return;
+  }
+  groups.forEach(g=>{
+    const shelfEl=document.createElement("section");
+    shelfEl.className="shelf";
+    const label=document.createElement("h2");
+    label.className="shelf-label";
+    label.innerHTML=`${esc(g.label)} <span>${g.items.length}</span>`;
+    shelfEl.appendChild(label);
+    const run=document.createElement("div");
+    run.className="run";
+    g.items.forEach(a=>run.appendChild(makeSpine(a)));
+    shelfEl.appendChild(run);
+    const board=document.createElement("div");
+    board.className="board";
+    shelfEl.appendChild(board);
+    app.appendChild(shelfEl);
+  });
+}
+
+function thicknessOf(depth){
+  // your library runs 1..~20, so spread that across the full range
+  return Math.round(Math.max(26, Math.min(60, 24 + Math.pow(depth,0.78)*7)));
+}
+
+function makeSpine(a){
+  const b=document.createElement("button");
+  b.className="spine"+(matches(a)?"":" dim");
+  const th=thicknessOf(a.depth);
+  if(orientation==="flat"){ b.style.width="100%"; b.style.height=Math.round(th*0.82)+"px"; }
+  else { b.style.width=th+"px"; }
+  const col=colorOf(a);
+  b.style.background=col;
+  b.style.color=inkOn(col);
+  b.dataset.key=a.key;
+  b.setAttribute("aria-pressed",String(selectedKey===a.key));
+  b.setAttribute("aria-label",`${a.name} by ${a.artist}, ${a.depth} songs saved`);
+
+  const cap=document.createElement("div");
+  cap.className="cap";
+  cap.style.background="rgba(0,0,0,.24)";
+  const t=document.createElement("div");
+  t.className="spine-title";
+  t.innerHTML=`<b>${esc(a.artist)}</b>&nbsp;&nbsp;<i>${esc(a.name)}</i>`;
+  const c=document.createElement("div");
+  c.className="spine-count";
+  c.textContent=a.depth;
+  b.append(cap,t,c);
+
+  b.addEventListener("click",()=>{
+    if(justDragged) return;
+    selectedKey = selectedKey===a.key ? null : a.key;
+    render(); drawSheet();
+  });
+  if(arrangeBy==="custom") attachDrag(b,a);
+  watchColor(b,a);
+  return b;
+}
+
+function drawSheet(){
+  document.querySelector(".sheet")?.remove();
+  const a=albums.find(x=>x.key===selectedKey);
+  if(!a) return;
+  const el=document.createElement("aside");
+  el.className="sheet";
+  el.setAttribute("role","dialog");
+  el.setAttribute("aria-label",a.name);
+  const bits=[a.year||"", a.total?`${a.total} tracks on the record`:"", a.type!=="album"?a.type:""].filter(Boolean).join("  ·  ");
+  el.innerHTML=`
+    <div class="sheet-top" style="background:${esc(colorOf(a))}"></div>
+    ${a.image?`<img class="sheet-cover" src="${esc(a.image)}" alt="">`:""}
+    <div class="sheet-body">
+      <h2>${esc(a.name)}</h2>
+      <div class="artist">${esc(a.artist)}</div>
+      <div class="meta">${esc(bits)}</div>
+      <ul class="tracks">
+        ${a.songs.map((s,i)=>`<li><span class="n">${String(i+1).padStart(2,"0")}</span><span class="t">${esc(s)}</span></li>`).join("")}
+      </ul>
+      <div class="from"><b>Kept from:</b> ${esc(a.sources.join(", "))}</div>
+      <div class="sheet-actions">
+        <a href="${esc(a.url)}" target="_blank" rel="noopener">Open album</a>
+        <button id="closeSheet">Put back</button>
+      </div>
+    </div>`;
+  document.body.appendChild(el);
+  el.querySelector("#closeSheet").addEventListener("click",()=>{ selectedKey=null; render(); drawSheet(); });
+}
+
+/* ================= drag ================= */
+let justDragged=false;
+function attachDrag(el,a){
+  el.addEventListener("pointerdown",e=>{
+    if(e.pointerType==="mouse"&&e.button!==0) return;
+    const sx=e.clientX, sy=e.clientY;
+    let live=false, ghost=null, wrap=null;
+    justDragged=false;
+    const move=ev=>{
+      if(!live && Math.hypot(ev.clientX-sx,ev.clientY-sy)<7) return;
+      if(!live){
+        live=true; el.setPointerCapture(ev.pointerId);
+        const r=el.getBoundingClientRect();
+        ghost=el.cloneNode(true); ghost.className="spine drag-ghost";
+        ghost.style.width=r.width+"px"; ghost.style.height=r.height+"px";
+        wrap=document.createElement("div");
+        if(orientation==="flat") wrap.className="flat";
+        wrap.appendChild(ghost); document.body.appendChild(wrap);
+        el.classList.add("dragging");
+      }
+      ev.preventDefault();
+      const r=el.getBoundingClientRect();
+      ghost.style.left=(ev.clientX-r.width/2)+"px";
+      ghost.style.top=(ev.clientY-r.height*0.35)+"px";
+    };
+    const up=ev=>{
+      document.removeEventListener("pointermove",move);
+      document.removeEventListener("pointerup",up);
+      if(!live) return;
+      wrap?.remove(); el.classList.remove("dragging");
+      justDragged=true; setTimeout(()=>justDragged=false,60);
+      const target=dropIndex(ev.clientX,ev.clientY,a.key);
+      const from=customOrder.indexOf(a.key);
+      if(from>-1&&target>-1){
+        customOrder.splice(from,1);
+        customOrder.splice(target>from?target-1:target,0,a.key);
+        save("tower.a.order",customOrder);
+      }
+      render();
+    };
+    document.addEventListener("pointermove",move,{passive:false});
+    document.addEventListener("pointerup",up);
+  });
+}
+function dropIndex(x,y,skip){
+  const spines=[...document.querySelectorAll(".spine")].filter(s=>s.dataset.key&&s.dataset.key!==skip);
+  let near=null,nd=Infinity;
+  for(const s of spines){
+    const r=s.getBoundingClientRect();
+    const d=Math.hypot(x-(r.left+r.width/2),y-(r.top+r.height/2));
+    if(d<nd){nd=d;near=s}
+  }
+  if(!near) return customOrder.length;
+  const i=customOrder.indexOf(near.dataset.key);
+  if(i<0) return customOrder.length;
+  const r=near.getBoundingClientRect();
+  const before = orientation==="flat"
+    ? (x<r.left?true:x>r.right?false:y<r.top+r.height/2)
+    : (y<r.top?true:y>r.bottom?false:x<r.left+r.width/2);
+  return before?i:i+1;
+}
+
+/* ================= wiring ================= */
+document.querySelectorAll("[data-arrange]").forEach(b=>b.addEventListener("click",async ()=>{
+  arrangeBy=b.dataset.arrange;
+  if(arrangeBy==="shade"){ await readAllCovers(); }
+  render();
+}));
+document.querySelectorAll("[data-orient]").forEach(b=>b.addEventListener("click",()=>{orientation=b.dataset.orient;render()}));
+document.querySelectorAll("[data-min]").forEach(b=>b.addEventListener("click",()=>{minSongs=Number(b.dataset.min);render()}));
+document.getElementById("search").addEventListener("input",e=>{query=e.target.value.trim();render()});
+document.getElementById("outBtn").addEventListener("click",signOut);
+document.getElementById("rescanBtn").addEventListener("click",()=>{
+  reqCount = 0;
+  scanLibrary().catch(e=>{
+    const msg = String(e.message||e);
+    const cached = load("tower.a.shelf", null);
+    if(cached && cached.length){
+      albums = cached;
+      render();                       // put the old shelf back
+      app.insertAdjacentHTML("afterbegin",
+        `<div class="banner">Rescan stopped. ${esc(msg)}</div>`);
+    }else{
+      renderGate(msg);
+    }
+  });
+});
+document.addEventListener("keydown",e=>{ if(e.key==="Escape"&&selectedKey){selectedKey=null;render();drawSheet()} });
+
+/* ================= boot ================= */
+(async function boot(){
+  const params=new URLSearchParams(location.search);
+  if(params.get("error")){
+    renderGate("Spotify refused the login: "+params.get("error")+
+      ". If it says access_denied, add your account under Settings → User Management in your app's dashboard.");
+    history.replaceState({},"",REDIRECT_URI);
+    return;
+  }
+  if(!CLIENT_ID) return renderSetup();
+  if(params.get("code")){
+    try{
+      renderLoading("Finishing sign in",0.1);
+      await exchange(params.get("code"));
+      history.replaceState({},"",REDIRECT_URI);
+    }catch(e){
+      history.replaceState({},"",REDIRECT_URI);
+      return renderGate(String(e.message||e));
+    }
+  }
+  if(!localStorage.getItem("tower.token")&&!localStorage.getItem("tower.refresh")) return renderGate();
+
+  const cached=load("tower.a.shelf",null);
+  if(cached&&cached.length){
+    albums=cached;
+    me=null;
+    who.textContent=new Date(load("tower.a.scanned",Date.now())).toLocaleDateString();
+    chromeBar.hidden=false;
+    render();
+    return;
+  }
+  try{
+    me=await api("/me");
+    who.textContent=me.display_name||me.id;
+    await scanLibrary();
+  }catch(e){ renderGate("Couldn't read your library. "+String(e.message||e)); }
+})();
+</script>
+</body>
+</html>
